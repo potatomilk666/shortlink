@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyDM2uYuSi4b93cxOEooobIYGypRTwWeoDQ",
+  "appId": "1:946495631813:web:760b6fc470b3b21cdf1bac",
+  "authDomain": "imagined-gizmo-p3zd3.firebaseapp.com",
+  "messagingSenderId": "946495631813",
+  "projectId": "imagined-gizmo-p3zd3",
+  "projectNumber": "946495631813",
+  "storageBucket": "imagined-gizmo-p3zd3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "shortlink-db"
+}

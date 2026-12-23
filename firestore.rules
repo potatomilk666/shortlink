@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model (Database: shortlink-db)
+// ----------------------------------------------------------------------------
+// 1. Collection /links/{code} (Document ID: short code ^[a-zA-Z0-9_-]{3,24}$)
+//    - code: string (required, immutable, 3..24 chars)
+//    - targetUrl: string (required, http/https URL, <= 2048 chars)
+//    - title: string (required, optional label, <= 80 chars)
+//    - ownerId: string (required, immutable, Firebase Auth UID, <= 128 chars)
+//    - isActive: bool (required)
+//    - clickCount: int (required, server-maintained atomic counter >= 0)
+//    - createdAt: string (required, immutable, ISO 8601)
+//    - expiresAt: string | null (optional, ISO 8601)
+//    - lastClickedAt: string | null (optional, server-maintained ISO 8601)
+//
+// 2. Collection /clicks/{clickId} (Document ID: auto-generated)
+//    - code: string (required, <= 24 chars)
+//    - ownerId: string (required, Firebase Auth UID of link owner, <= 128 chars)
+//    - clickedAt: string (required, ISO 8601)
+//    - dayKey: string (required, YYYY-MM-DD)
+//    - deviceType: string (required, desktop/mobile/tablet/bot, <= 16 chars)
+//    - referrerHost: string (required, <= 120 chars)
+//
+// Access Matrix
+// ----------------------------------------------------------------------------
+// - /links/{code}:
+//     get, list : authenticated owner only (resource.data.ownerId == request.auth.uid)
+//                 Matches client query: where('ownerId', '==', currentUser.uid)
+//     create, update, delete : server only via firebase-admin (allow write: if false)
+//                 Enforces ID-token verification, rate limiting, URL/code validation,
+//                 atomic short-code uniqueness, and tamper-proof clickCount.
+// - /clicks/{clickId}:
+//     get, list : authenticated owner only (resource.data.ownerId == request.auth.uid)
+//                 Matches client query: where('ownerId', '==', currentUser.uid)
+//     create, update, delete : server only via firebase-admin on GET /r/:code
+// - All other paths: deny read and write by default.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isResourceOwner() {
+      return isAuthenticated()
+        && resource.data.ownerId is string
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /links/{code} {
+      allow get, list: if isResourceOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /clicks/{clickId} {
+      allow get, list: if isResourceOwner();
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

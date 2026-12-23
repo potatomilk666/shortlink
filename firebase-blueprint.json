@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "ShortLink": {
+      "title": "ShortLink",
+      "description": "A shortened URL record owned by an authenticated user, keyed by its unique short code.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Unique URL-safe short code (3-24 chars, also the Firestore document ID).",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_-]{3,24}$"
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "Validated destination HTTP/HTTPS URL.",
+          "maxLength": 2048,
+          "pattern": "^https?://.+"
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional human-readable label for the link.",
+          "maxLength": 80
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this short link.",
+          "maxLength": 128
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the short link currently accepts redirects."
+        },
+        "clickCount": {
+          "type": "integer",
+          "description": "Total recorded redirects for this short link (server-maintained)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 creation timestamp."
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "Optional ISO 8601 expiration timestamp, or null if never expires."
+        },
+        "lastClickedAt": {
+          "type": "string",
+          "description": "Optional ISO 8601 timestamp of the most recent click, or null."
+        }
+      },
+      "required": [
+        "code",
+        "targetUrl",
+        "title",
+        "ownerId",
+        "isActive",
+        "clickCount",
+        "createdAt"
+      ]
+    },
+    "ClickEvent": {
+      "title": "ClickEvent",
+      "description": "A server-recorded redirect analytics event linked to a ShortLink and its owner.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Short code that was visited.",
+          "maxLength": 24
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the short link owner for scoped analytics queries.",
+          "maxLength": 128
+        },
+        "clickedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp when the redirect occurred."
+        },
+        "dayKey": {
+          "type": "string",
+          "description": "UTC date bucket YYYY-MM-DD for 7-day trend aggregation.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "Normalized visitor device category (desktop, mobile, tablet, or bot).",
+          "maxLength": 16
+        },
+        "referrerHost": {
+          "type": "string",
+          "description": "Hostname of the HTTP Referer header or 'direct'.",
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "code",
+        "ownerId",
+        "clickedAt",
+        "dayKey",
+        "deviceType",
+        "referrerHost"
+      ]
+    }
+  },
+  "firestore": {
+    "/links/{code}": {
+      "schema": "ShortLink",
+      "description": "Server-written short link records; authenticated owners can read their own links."
+    },
+    "/clicks/{clickId}": {
+      "schema": "ClickEvent",
+      "description": "Server-written redirect analytics events; authenticated owners can read analytics for their own links."
+    }
+  }
+}

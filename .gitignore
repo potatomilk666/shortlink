@@ -1,0 +1,11 @@
+node_modules/
+dist/
+bun.lock
+.env
+.env.*
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
